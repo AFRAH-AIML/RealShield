@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+confluent-kafka
+redis
+xgboost
+scikit-learn
+pandas
+numpy
+mlflow
+pydantic
