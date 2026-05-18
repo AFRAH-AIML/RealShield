@@ -5,8 +5,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "RealShield | Fraud Detection Pipeline",
-  description: "Real-time fraud detection analytics dashboard",
+  title: "RealShield Nexus | Explainable Fraud Intelligence",
+  description:
+    "Enterprise AI SOC for real-time fraud detection, SHAP explainability, autonomous risk orchestration, and graph intelligence.",
 };
 
 export default function RootLayout({

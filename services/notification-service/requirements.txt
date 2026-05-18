@@ -1,0 +1,5 @@
+redis
+fastapi
+uvicorn[standard]
+confluent-kafka
+pydantic

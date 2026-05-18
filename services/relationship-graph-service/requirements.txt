@@ -1,0 +1,5 @@
+neo4j
+fastapi
+uvicorn[standard]
+confluent-kafka
+pydantic

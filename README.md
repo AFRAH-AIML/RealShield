@@ -1,32 +1,66 @@
-# RealShield — Real-Time Fraud Detection Pipeline
+# RealShield Nexus
 
-![RealShield Architecture](https://img.shields.io/badge/Status-Production%20Ready-success) ![Python](https://img.shields.io/badge/Python-3.11%2B-blue) ![Next.js](https://img.shields.io/badge/Next.js-15-black) ![Kafka](https://img.shields.io/badge/Kafka-Confluent-red) ![XGBoost](https://img.shields.io/badge/ML-XGBoost-orange)
+![Nexus](https://img.shields.io/badge/Nexus-Autonomous%20Fraud%20AI-0ea5e9) ![Kafka](https://img.shields.io/badge/Kafka-Streaming-red) ![Neo4j](https://img.shields.io/badge/Neo4j-Graph%20Intel-008CC1)
 
-RealShield is a modular, high-throughput, real-time fraud detection platform. It simulates a production-grade banking environment by ingesting streaming transactions, engineering behavioral features, and detecting anomalies in milliseconds using an ensemble Machine Learning model (XGBoost + Isolation Forest).
+**Subtitle:** Explainable AI Fraud Intelligence & Autonomous Response Platform
 
-## 🏗 High-Level Architecture
+RealShield Nexus is the evolution of the RealShield streaming fraud stack into an **enterprise-style AI fraud SOC**: SHAP-first assessments, behavioral DNA, Neo4j relationship intelligence, autonomous risk orchestration, LLM-ready narratives, and a cinematic analyst command center (not a trivial chart dashboard).
 
-The platform is fully containerized and consists of the following microservices:
-- **Frontend Dashboard:** A modern Next.js 15 application built with Tailwind CSS, shadcn/ui, Recharts, and WebSockets for live telemetry and alerts.
-- **API Gateway:** FastAPI service broadcasting Kafka events directly to the frontend via WebSockets.
-- **Transaction Generator:** Python service continuously simulating realistic banking transactions into Kafka.
-- **Feature Engineering Service:** Consumes raw transactions, computes metrics (e.g., transaction velocity, location risk), caches context in Redis, and emits engineered features.
-- **Fraud Detection Engine:** Consumes engineered features and scores them using a pre-trained XGBoost and Isolation Forest ensemble, publishing critical anomalies to a designated Kafka topic.
-- **Infrastructure:** Powered by Apache Kafka, Redis, PostgreSQL, Prometheus, and Grafana.
+## What changed from RealShield?
 
-## 🚀 Quick Start
+| Before | Nexus |
+| --- | --- |
+| Score + short text | Full **explainability payloads** (`reasons`, SHAP, feature drivers, fraud typology) |
+| Passive dashboard | **Risk orchestrator** + automated actions + **incident service** |
+| Redis feature cache only | **Behavioral DNA engine** + drift beacons |
+| — | **Neo4j graph** + relationship service |
+| WebSocket alerts | **Socket.IO mesh** + multi-topic fan-out |
+| — | **Fraud narrative engine** (OpenAI-compatible or template mode) |
+| — | **Attack replay** + **simulation engine** + **mock payment gateway** |
 
-The entire pipeline is defined in a single `docker-compose.yml` file and requires zero manual environment configuration.
+## Architecture
 
-### 1. Start the Backend Infrastructure
-This will build all Python microservices, download/train the ML models dynamically, and spin up Kafka, Redis, Postgres, and the monitoring stack.
+See [`docs/architecture.md`](docs/architecture.md) for Mermaid diagrams, Kafka matrix, and pipeline notes.
+
+## Quick start (Docker Compose)
 
 ```bash
-docker-compose up --build -d
+docker compose up --build
 ```
 
-### 2. Start the Frontend Dashboard
-Navigate to the `frontend` directory and start the Next.js development server:
+This starts a **single-node KRaft Kafka broker** (no ZooKeeper), Redis, PostgreSQL, Neo4j, Prometheus, Grafana, the generators, the **Nexus fraud-engine** (trains at image build), and **all new microservices**.
+
+#### Kafka / Compose troubleshooting
+
+- **Upgrading from the old ZooKeeper + Confluent broker:** run `docker compose down --remove-orphans` once, then `docker compose up --build` so orphan `zookeeper` containers are removed.
+- **Clear broker metadata if Kafka will not start:** `docker compose down` then delete the KRaft volume (check name with `docker volume ls`, e.g. `realshield_kafka_kraft_data`) and bring the stack up again.
+- **Bootstrap addresses:** inside Compose, services use `kafka:29092`. On the Windows host, use `localhost:9092` for tools that run outside Docker.
+- **`UNKNOWN_TOPIC_OR_PART`:** wait for the one-shot `kafka-init` container to finish creating topics (`docker compose logs kafka-init`), or re-run `docker compose up` so it completes after Kafka is healthy.
+- **`could not convert string to float: '[5E-2]'`:** engineered-feature payloads are normalized with `_coerce_float` in fraud-engine and feature-service; rebuild images (`docker compose up --build`) after updating this repo.
+
+### Ports (host)
+
+| Surface | URL / Port |
+| --- | --- |
+| **Next.js command center** (run locally) | http://localhost:3000 |
+| **API + Socket.IO gateway** | http://localhost:8000 |
+| **Incident API** | http://localhost:8010 |
+| **Risk orchestrator** | http://localhost:8011 |
+| **Graph service** | http://localhost:8012 |
+| **Behavioral DNA** | http://localhost:8013 |
+| **Narrative engine** | http://localhost:8014 |
+| **Notifications (Redis pub)** | http://localhost:8015 |
+| **Attack replay** | http://localhost:8016 |
+| **Mock payment gateway** | http://localhost:8017 |
+| **Simulation engine** | http://localhost:8018 |
+| **Neo4j Browser** | http://localhost:7474 |
+| **Grafana** | http://localhost:3010 (admin/admin) |
+| **Prometheus** | http://localhost:9090 |
+| **MLflow** | http://localhost:5000 |
+
+> **Note:** Grafana is mapped to **3010** so Next.js can use **3000** without collisions.
+
+### Frontend
 
 ```bash
 cd frontend
@@ -34,25 +68,54 @@ npm install
 npm run dev
 ```
 
-The live dashboard will be accessible at [http://localhost:3000](http://localhost:3000) (or `http://localhost:3001` if port 3000 is occupied).
+Optional environment overrides (create `.env.local`):
 
-## 📡 Services & Ports
-- **Frontend Dashboard:** `http://localhost:3000`
-- **API Gateway (WebSocket):** `ws://localhost:8000/ws`
-- **Grafana Monitoring:** `http://localhost:3000` (Use credentials: admin/admin)
-- **Prometheus Metrics:** `http://localhost:9090`
-- **MLflow Tracking Server:** `http://localhost:5000`
+```
+NEXT_PUBLIC_NEXUS_GATEWAY=http://127.0.0.1:8000
+NEXT_PUBLIC_INCIDENT_API=http://127.0.0.1:8010
+NEXT_PUBLIC_REPLAY_API=http://127.0.0.1:8016
+NEXT_PUBLIC_SIM_API=http://127.0.0.1:8018
+```
 
-## 🧠 Machine Learning Engine
-RealShield uses a sophisticated data generation technique to synthesize a realistically balanced dataset (95% normal, 5% high risk). The models are trained natively during the Docker build process inside the `fraud-engine` container.
-- **XGBoost:** Calculates the primary probability of known fraud patterns.
-- **Isolation Forest:** Calculates an unsupervised anomaly score for zero-day fraud attempts.
-- **Ensemble:** The final `fraud_score` is a weighted combination of both models (70% XGBoost, 30% Isolation Forest).
+## Explainability output (example)
 
-## 🛠 Tech Stack
-- **Frontend:** Next.js (App Router), TypeScript, Tailwind CSS, Recharts
-- **Backend:** FastAPI, Python, Pydantic
-- **Streaming & Cache:** Apache Kafka (Confluent), Redis
-- **Data & ML:** Pandas, Scikit-learn, XGBoost, MLflow
-- **Monitoring:** Prometheus, Grafana
-- **Orchestration:** Docker Compose
+The fraud-engine emits assessments similar to:
+
+```json
+{
+  "fraud_score": 0.94,
+  "risk_level": "critical",
+  "fraud_type": "Card Testing Attack",
+  "confidence": 88.0,
+  "reasons": ["Velocity spike detected", "Device fingerprint risk elevated (0.81)"],
+  "feature_importance": { "transaction_velocity": 0.42, "location_risk": 0.21 },
+  "shap_values": { "amount": -0.12, "transaction_velocity": 0.38 },
+  "recommended_action": "FREEZE_CARD"
+}
+```
+
+The **risk orchestrator** then applies the enterprise matrix (`allow` / `hold` / `OTP` / `freeze`) and produces **structured incidents** on `nexus-incidents`.
+
+## Security demos
+
+- **Mock payment gateway** (`/auth/login`) issues JWTs with `{ analyst | admin }` roles (`analyst@test.com` / `admin@test.com`, password `Nexus!234`).
+- Rotate `JWT_SECRET` and `NEO4J_AUTH` before any real deployment.
+
+## Testing
+
+```bash
+export PYTHONPATH=shared/python
+python -m pytest tests/
+```
+
+## Screenshots
+
+> Add hero shots of the **Nexus Command Center** tabs (Executive, Threat Mesh, XAI, Graph, DNA, Incidents, Replay, Copilot) after you bring up the stack — recruiters love proof of real telemetry.
+
+## Resume bullet (copy/paste)
+
+Built **RealShield Nexus**, an explainable AI fraud intelligence platform combining **Kafka streaming**, **SHAP explainability**, **behavioral DNA**, **Neo4j relationship analytics**, **autonomous risk orchestration**, **Socket.IO SOC dashboards**, and **LLM fraud narratives** with production-style microservice boundaries.
+
+## License
+
+Use and extend per your organization / portfolio needs.

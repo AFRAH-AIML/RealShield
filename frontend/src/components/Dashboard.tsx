@@ -1,13 +1,54 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { AlertTriangle, ShieldCheck, Activity, Map, ArrowUpRight, Zap, Target, Search } from 'lucide-react';
+import React, { useState, useEffect, useRef } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+} from "recharts";
+import {
+  AlertTriangle,
+  ShieldCheck,
+  Activity,
+  Map,
+  ArrowUpRight,
+  Zap,
+  Target,
+  Search,
+} from "lucide-react";
+
+type ChartPoint = {
+  time: string;
+  transactions: number;
+  fraudRate: number;
+};
+
+type FraudAlertRow = {
+  transaction_id?: string;
+  user_id?: string;
+  amount?: string;
+  location?: string;
+  explanation?: string;
+  fraud_score: number;
+};
+
+function buildInitialChartData(): ChartPoint[] {
+  return Array.from({ length: 20 }).map((_, i) => ({
+    time: new Date(Date.now() - (20 - i) * 1000).toLocaleTimeString(),
+    transactions: 0,
+    fraudRate: 0,
+  }));
+}
 
 export default function Dashboard() {
-  const [mounted, setMounted] = useState(false);
-  const [chartData, setChartData] = useState<any[]>([]);
-  const [alerts, setAlerts] = useState<any[]>([]);
+  const [chartData, setChartData] = useState<ChartPoint[]>(buildInitialChartData);
+  const [alerts, setAlerts] = useState<FraudAlertRow[]>([]);
   const [metrics, setMetrics] = useState({
     tps: 0,
     activeThreats: 0,
@@ -19,31 +60,23 @@ export default function Dashboard() {
   const fraudCountRef = useRef(0);
 
   useEffect(() => {
-    setMounted(true);
-    
-    // Initialize chart with empty data
-    const initialData = Array.from({ length: 20 }).map((_, i) => ({
-      time: new Date(Date.now() - (20 - i) * 1000).toLocaleTimeString(),
-      transactions: 0,
-      fraudRate: 0,
-    }));
-    setChartData(initialData);
-
     const ws = new WebSocket("ws://localhost:8000/ws");
-    
+
     ws.onmessage = (event) => {
       try {
-        const msg = JSON.parse(event.data);
-        
+        const msg = JSON.parse(event.data) as { type?: string; data?: unknown };
+
         if (msg.type === "score") {
           txCountRef.current += 1;
-          if (msg.data.is_fraud) {
+          const data = msg.data as { is_fraud?: boolean } | undefined;
+          if (data?.is_fraud) {
             fraudCountRef.current += 1;
           }
         }
-        
+
         if (msg.type === "alert") {
-          setAlerts(prev => [msg.data, ...prev].slice(0, 50)); // keep last 50 alerts
+          const row = msg.data as FraudAlertRow;
+          setAlerts((prev) => [row, ...prev].slice(0, 50));
         }
       } catch (e) {
         console.error("WebSocket payload error:", e);
@@ -82,8 +115,6 @@ export default function Dashboard() {
       clearInterval(interval);
     };
   }, []);
-
-  if (!mounted) return <div className="h-96 flex items-center justify-center">Loading dashboard...</div>;
 
   return (
     <div className="space-y-6">
@@ -186,9 +217,9 @@ export default function Dashboard() {
                   <td className="py-4">
                     <div className="flex items-center gap-2">
                       <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-rose-500" style={{ width: `${alert.fraud_score * 100}%` }}></div>
+                        <div className="h-full bg-rose-500" style={{ width: `${(alert.fraud_score ?? 0) * 100}%` }}></div>
                       </div>
-                      <span className="text-rose-400 font-medium">{alert.fraud_score.toFixed(2)}</span>
+                      <span className="text-rose-400 font-medium">{(alert.fraud_score ?? 0).toFixed(2)}</span>
                     </div>
                   </td>
                   <td className="py-4 text-right">

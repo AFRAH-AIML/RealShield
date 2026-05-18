@@ -1,0 +1,5 @@
+httpx
+fastapi
+uvicorn[standard]
+pydantic
+confluent-kafka

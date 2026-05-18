@@ -1,10 +1,10 @@
-fastapi
-uvicorn[standard]
+shap
+numpy==1.26.4
+pandas
+scikit-learn
+xgboost
 confluent-kafka
 redis
-xgboost
-scikit-learn
-pandas
-numpy
-mlflow
+joblib
 pydantic
+mlflow
