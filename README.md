@@ -108,14 +108,6 @@ export PYTHONPATH=shared/python
 python -m pytest tests/
 ```
 
-## Screenshots
-
-> Add hero shots of the **Nexus Command Center** tabs (Executive, Threat Mesh, XAI, Graph, DNA, Incidents, Replay, Copilot) after you bring up the stack — recruiters love proof of real telemetry.
-
-## Resume bullet (copy/paste)
-
-Built **RealShield Nexus**, an explainable AI fraud intelligence platform combining **Kafka streaming**, **SHAP explainability**, **behavioral DNA**, **Neo4j relationship analytics**, **autonomous risk orchestration**, **Socket.IO SOC dashboards**, and **LLM fraud narratives** with production-style microservice boundaries.
-
 ## License
 
 Use and extend per your organization / portfolio needs.
